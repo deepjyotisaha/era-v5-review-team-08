@@ -1,0 +1,83 @@
+{
+ "team": "team08-monitoring",
+ "files": [
+  {
+   "file": "v5/common/events.py",
+   "lines": 69,
+   "sha256": "cdccbb8edfcf8788a1a7b758767b467f7a4fe4e8aeeb006a2cf3210dc099e97e",
+   "rewritten": false,
+   "kind": "module"
+  },
+  {
+   "file": "v5/selfcheck.py",
+   "lines": 84,
+   "sha256": "b256ef2fd95df956c6d3587c428be59a4839811e9a5a23c4d307a5157a6b89f4",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "docker/Dockerfile",
+   "lines": 37,
+   "sha256": "20d60a3eaabb7db00cb17444017a7b68a24e25b5fa234af24e4c76ff5821d105",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "docker/launch_spot.sh",
+   "lines": 42,
+   "sha256": "6c60a50d523896e8380b932cdab84dd80912dd25895d5c12550f933c4d620b55",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "docker/entrypoint.sh",
+   "lines": 8,
+   "sha256": "7acf5beaaf605ea9b3804853d82ba949aa913aa9718423db8de41fd584752776",
+   "rewritten": false,
+   "kind": "module"
+  },
+  {
+   "file": "docker/build_image.sh",
+   "lines": 14,
+   "sha256": "c1939ff7ecd61c7927d988b435bccea0e35a69416df31ffa906a0b1d0298abfb",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "docker/run_gates_in_container.sh",
+   "lines": 9,
+   "sha256": "90b3b79228fd18f5dd97f639f5cce6c1c6167e30046d5ec15a6f21f9b3bc1bd3",
+   "rewritten": false,
+   "kind": "module"
+  },
+  {
+   "file": "v5/__init__.py",
+   "lines": 1,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "rewritten": false,
+   "kind": "helper"
+  },
+  {
+   "file": "v5/common/__init__.py",
+   "lines": 1,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "rewritten": false,
+   "kind": "helper"
+  },
+  {
+   "file": "tests/gates/test_events.py",
+   "lines": 35,
+   "sha256": "490a8174186125461b0f2db00b9259c45e0777cebef4975203991a2b141090b1",
+   "rewritten": false,
+   "kind": "test"
+  },
+  {
+   "file": "README.md",
+   "lines": 45,
+   "sha256": "7cbbeafc9857d4d0b1708858f95d8bca0c3c2326980a48ee501ba4fdfd2bf8b9",
+   "rewritten": false,
+   "kind": "readme"
+  }
+ ],
+ "missing": []
+}
