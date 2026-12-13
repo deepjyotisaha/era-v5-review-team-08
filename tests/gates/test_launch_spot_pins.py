@@ -5,8 +5,11 @@ The checkpoint library (Team 7 ckpt.check_pins, TSAI 6 Dec) refuses an unset or 
 when V5_PRODUCTION=1 is set in the trainer's own environment; without it the check returns at once. Docker does not
 hand host variables to a container, so each one must be passed with -e. If V5_PRODUCTION is not passed, the run
 trains and saves with tokenizer_sha "unknown" and dictionary_sha "none" in every manifest, and nothing warns.
-`-e NAME` (no value) passes the host's value, so no hash is written into this file."""
-import os, re, shlex
+`-e NAME` (no value) passes the host's value, so no hash is written into this file. `-e NAME` passes nothing when the
+node lacks NAME, so the script also stops at its required-settings line before anything starts."""
+import os, re, shlex, shutil, subprocess
+
+import pytest
 
 SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "docker", "launch_spot.sh")
 PINS = ("V5_PRODUCTION", "TOKENIZER_SHA", "DICTIONARY_SHA")
@@ -45,3 +48,29 @@ def test_pins_pass_the_host_value_not_a_literal():
     # A literal (-e TOKENIZER_SHA=...) would pin a hash in this file and drift from the release; pass the name only.
     literal = [a for a in trainer_run_args() if any(a.startswith(p + "=") for p in PINS)]
     assert not literal, literal
+
+
+def required_line():
+    """The script's `: "${NAME:?}" ...` line, the check that stops a launch with a missing setting."""
+    lines = [l for l in open(SCRIPT, encoding="utf-8").read().splitlines() if l.startswith(': "${V5_IMAGE:?}"')]
+    assert len(lines) == 1, "expected one required-settings line, found %d" % len(lines)
+    return lines[0].split(";")[0]
+
+
+def test_pins_are_required_settings():
+    required = set(re.findall(r'"\$\{(\w+):\?\}"', required_line()))
+    assert {"V5_IMAGE", "V5_BUCKET", "V5_RUN_ID", "V5_TRAIN_CMD"} <= required  # control: the parser reads the line
+    missing = [p for p in PINS if p not in required]
+    assert not missing, "a node without %s would start the trainer with check_pins off" % missing
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
+@pytest.mark.parametrize("unset", PINS)
+def test_a_missing_pin_stops_the_launch(unset):
+    env = {k: "x" for k in ("V5_IMAGE", "V5_BUCKET", "V5_RUN_ID", "V5_TRAIN_CMD") + PINS}
+    env["PATH"] = os.environ.get("PATH", "")
+    ok = subprocess.run(["bash", "-c", required_line()], env=env, capture_output=True, text=True)
+    assert ok.returncode == 0, ok.stderr  # control: with every setting present the line passes
+    del env[unset]
+    held = subprocess.run(["bash", "-c", required_line()], env=env, capture_output=True, text=True)
+    assert held.returncode != 0 and unset in held.stderr, (held.returncode, held.stderr)

@@ -7,11 +7,11 @@
 #   V5_RUN_ID     run name;  V5_NGPU  GPUs (default 8);  V5_SHARDS_FIRST  shard files needed before step 1 (default: all .json + .idx.npy + 2 payloads per group)
 #   V5_TRAIN_CMD  the v5prod entry inside the container (OPEN ITEM: v5/run.py). Contract: torchrun-launched; resumes by itself through Checkpointer.restore (newest committed
 #                 checkpoint under /ckpt, any world size: X38 logical view); prints FIRST_STEP_DONE after step 1; on SIGTERM saves and exits 75 (EXIT_RETRY).
-#   V5_PRODUCTION, TOKENIZER_SHA, DICTIONARY_SHA  passed to the trainer as the node has them (era-v5-lab #1824); with V5_PRODUCTION=1 the ckpt library refuses unset or short hashes.
+#   V5_PRODUCTION, TOKENIZER_SHA, DICTIONARY_SHA  required, and passed to the trainer as the node has them (era-v5-lab #1824); with V5_PRODUCTION=1 the ckpt library refuses unset or short hashes.
 set -uo pipefail
 LOG=/var/log/v5_launch.log; T0=$(date +%s.%N)
 ph() { printf 'T+%6.1fs %s\n' "$(echo "$(date +%s.%N) - $T0" | bc)" "$*" | tee -a "$LOG"; }
-: "${V5_IMAGE:?}" "${V5_BUCKET:?}" "${V5_RUN_ID:?}" "${V5_TRAIN_CMD:?}"; NGPU=${V5_NGPU:-8}
+: "${V5_IMAGE:?}" "${V5_BUCKET:?}" "${V5_RUN_ID:?}" "${V5_TRAIN_CMD:?}" "${V5_PRODUCTION:?}" "${TOKENIZER_SHA:?}" "${DICTIONARY_SHA:?}"; NGPU=${V5_NGPU:-8}
 NV=/mnt/nvme; [ -d "$NV" ] || NV=/var/lib/v5; mkdir -p "$NV/shards" "$NV/ckpt" "$NV/run"
 ph "start (instance up)"
 nvidia-smi -L >/dev/null 2>&1 && ph "gpus: $(nvidia-smi -L | wc -l) x $(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)" || { ph "NO GPU / driver missing"; exit 3; }
