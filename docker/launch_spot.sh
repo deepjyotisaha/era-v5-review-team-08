@@ -27,12 +27,14 @@ if docker image inspect "$V5_IMAGE" >/dev/null 2>&1; then ph "image present (pre
 docker run --rm --gpus all "$V5_IMAGE" python -m v5.selfcheck --gpu >"$NV/run/selfcheck.log" 2>&1 && ph "selfcheck ok" || { ph "SELFCHECK FAILED"; tee -a "$LOG" < "$NV/run/selfcheck.log"; exit 4; }
 while [ ! -f "$NV/run/ckpt.done" ] || [ ! -f "$NV/run/shards.done" ]; do sleep 0.5; done; ph "inputs ready, starting trainer"
 docker rm -f v5train >/dev/null 2>&1; rmdir "$NV/run/term.sent" 2>/dev/null
-docker run -d --name v5train --gpus all --ipc=host --shm-size=16g --ulimit memlock=-1 -e V5_CORPUS_V1=/data/shards -e V5_EVENTS_DIR=/workspace/run/events -e V5_SIGTERM_BUDGET_S=90 \
+docker run -d --name v5train --gpus all --ipc=host --shm-size=16g --ulimit memlock=-1 -e V5_CORPUS_V1=/data/shards -e V5_EVENTS_DIR=/workspace/run/events -e V5_SIGTERM_BUDGET_S=90 -e V5_FINAL_CHECKPOINT_TIMEOUT_S=90 \
   -v "$NV/shards:/data/shards:ro" -v "$NV/ckpt:/ckpt" -v "$NV/run:/workspace/run" \
   "$V5_IMAGE" torchrun --standalone --shutdown-timeout 100 --nproc_per_node "$NGPU" $V5_TRAIN_CMD --ckpt-local /ckpt --ckpt-remote "$V5_BUCKET/ckpt" --run-id "$V5_RUN_ID" >/dev/null
 # spot notice (2 min): SIGTERM -> the trainer saves (SigtermFlag) and the library uploads before exit; then stop
 # CRITIQUE3-infra P0.4 (H3): torchrun waits 100 s (was the 30 s default) before SIGKILL; the trainer waits at most V5_SIGTERM_BUDGET_S = 90 s for the upload
 # (head verify; the full byte check happens at restore). A SIGTERM save is still best effort at Stage 1 size: keep interval saves frequent.
+# Both stop budgets are 90 s: V5_SIGTERM_BUDGET_S for the production trainer, V5_FINAL_CHECKPOINT_TIMEOUT_S for the lab's train_week2.py
+# (its default is 600 s, longer than the Spot notice).
 # All of it fits in the ~120 s Spot notice: up to 5 s to see it, 100 s here, node_agent.py SIGKILL at V5_STOP_DEADLINE_S=102, then the record upload.
 # The container is not in this script's process group, so a SIGTERM to the script (node_agent.py) is forwarded to it. Both watchers may see the
 # notice: mkdir is atomic, so the trainer gets SIGTERM once.
